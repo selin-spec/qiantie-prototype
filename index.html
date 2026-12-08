@@ -232,52 +232,6 @@
           </div>
         </div>
 
-        <!-- 模型 + 时长(同一行) -->
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2"><span class="text-red-500 mr-1">*</span>模型</label>
-            <select x-model="f.model" @change="onModelChange()" class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" :class="f.model ? 'text-gray-700' : 'text-gray-400'">
-              <option value="">请选择模型</option>
-              <template x-for="m in models" :key="m.id"><option :value="m.id" x-text="m.name+'(最长 '+m.max+' 秒)'"></option></template>
-            </select>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2"><span class="text-red-500 mr-1">*</span>时长</label>
-            <select x-model.number="f.duration" :disabled="!f.model" class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400" :class="f.duration ? 'text-gray-700' : 'text-gray-400'">
-              <option value="">请选择时长</option>
-              <template x-for="d in durationOptions" :key="d"><option :value="d" x-text="d+' 秒'"></option></template>
-            </select>
-          </div>
-        </div>
-
-        <!-- BGM 下拉(曲库,可试听) -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">BGM</label>
-          <div class="relative" @click.outside="bgmOpen=false">
-            <button type="button" @click="bgmOpen=!bgmOpen" class="flex h-10 w-full items-center justify-between rounded border border-gray-300 bg-white px-3 text-left text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
-              <span class="truncate" :class="f.bgm ? 'text-gray-700' : 'text-gray-400'" x-text="f.bgm ? bgms.find(b=>b.id===f.bgm).name : '请选择曲库中的 BGM(可不选)'"></span>
-              <svg class="ml-2 h-4 w-4 shrink-0 text-gray-400 transition-transform" :class="bgmOpen ? 'rotate-180':''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
-            </button>
-            <div x-show="bgmOpen" x-cloak class="absolute left-0 top-full z-30 mt-1 max-h-56 w-full overflow-y-auto rounded border border-gray-200 bg-white py-1 shadow-lg">
-              <div @click="f.bgm=null;bgmOpen=false;stopPlay()" class="px-3 py-2 text-sm text-gray-500 cursor-pointer hover:bg-blue-50">不选择 BGM</div>
-              <template x-for="b in bgms" :key="b.id">
-                <div @click="f.bgm=b.id;bgmOpen=false;stopPlay()" class="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-blue-50" :class="f.bgm===b.id ? 'bg-blue-50 text-blue-600' : ''">
-                  <button type="button" @click.stop="togglePlay(b)" class="h-7 w-7 shrink-0 rounded-full flex items-center justify-center" :class="playing===b.id ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'" :title="playing===b.id ? '暂停' : '试听'">
-                    <svg x-show="playing!==b.id" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6 4l10 6-10 6V4z"/></svg>
-                    <svg x-show="playing===b.id" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6 4h3v12H6zM11 4h3v12h-3z"/></svg>
-                  </button>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-2 text-sm"><span class="truncate" x-text="b.name"></span><span class="px-1.5 py-0.5 bg-gray-100 text-gray-500 rounded text-[10px]" x-text="b.tag"></span>
-                      <span x-show="playing===b.id" class="eq text-blue-600 inline-flex items-end h-3"><i></i><i></i><i></i></span></div>
-                    <div x-show="playing===b.id" class="mt-1 h-1 w-full bg-gray-200 rounded-full"><div class="h-1 bg-blue-600 rounded-full" :style="'width:'+playPct+'%'"></div></div>
-                  </div>
-                  <span class="text-xs text-gray-400" x-text="b.len"></span>
-                </div>
-              </template>
-            </div>
-          </div>
-        </div>
-
         <!-- 生成数量 -->
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-2">生成数量</label>
@@ -328,7 +282,7 @@
 
         <div class="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-600">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-          AI 将分析外部视频的剧情,并使用本片段中的人脸复刻前贴;前贴时长以所选时长为准。
+          AI 将分析外部视频的剧情,并使用本片段中的人脸复刻前贴。
         </div>
       </div>
 
@@ -350,6 +304,7 @@
       <button @click="drawer.open=false" class="text-gray-400 hover:text-gray-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
     </div>
     <div class="px-5 py-4 space-y-4">
+      <button x-show="drawer.type==='qt'" @click="openModal(drawer.video)" :disabled="items.length>=20" class="w-full py-2 bg-gradient-to-r from-orange-500 to-amber-500 text-white rounded-lg text-sm font-medium flex items-center justify-center disabled:opacity-50">+ 再做一个前贴</button>
       <!-- 生成中 -->
       <div x-show="items.filter(r=>r.status!=='done').length">
         <h4 class="text-xs font-semibold uppercase tracking-wider mb-2 flex items-center" :class="drawer.type==='qt'?'text-orange-600':'text-purple-600'">
@@ -395,7 +350,7 @@
                 <span x-show="r.srcType==='file'" class="text-gray-700 truncate" x-text="r.link"></span>
                 <button x-show="r.srcType!=='file'" @click="copy(r.link)" class="shrink-0 px-1.5 py-0.5 bg-gray-100 text-gray-600 rounded text-[10px] hover:bg-gray-200">复制</button>
               </div>
-              <div x-show="drawer.type==='qt'" class="mt-1.5 text-[11px] text-gray-500" x-text="r.model+' · '+r.duration+'秒 · BGM:'+r.bgm"></div>
+              
               <div class="mt-1.5 text-xs text-gray-700 border-t pt-2" x-text="r.sync"></div>
             </div>
           </template>
@@ -403,7 +358,7 @@
       </div>
       <div x-show="!items.length" class="text-center py-10 text-gray-400 text-sm" x-text="drawer.type==='qt' ? '暂无前贴记录' : '暂无二创记录'"></div>
 
-      <button x-show="drawer.type==='qt'" @click="openModal(drawer.video)" :disabled="items.length>=20" class="w-full py-2 bg-gradient-to-r from-orange-500 to-amber-500 text-white rounded-lg text-sm font-medium flex items-center justify-center disabled:opacity-50">+ 再做一个前贴</button>
+
       <p x-show="items.length>=20" class="text-center text-xs text-gray-400 py-2">已达 20 个上限</p>
     </div>
   </div>
@@ -454,7 +409,7 @@ function app(){
     get linkOk(){return /^https?:\/\/[^\s\/$.?#][^\s]*\.[^\s]+$/i.test(this.f.link||'')},
     get linkBad(){return this.f.touched && !this.linkOk},
     get canSubmit(){
-      return this.srcOk && this.f.model && this.f.duration && this.f.targets.every(t=>t.company && t.drama && (!t.tpl || (t.group && t.tag)));
+      return this.srcOk && this.f.targets.every(t=>t.company && t.drama && (!t.tpl || (t.group && t.tag)));
     },
     cnt(map,id,kind){const a=map[id]||[];return kind==='done'?a.filter(r=>r.status==='done').length:a.filter(r=>r.status!=='done').length},
 
@@ -494,9 +449,8 @@ function app(){
     submit(){
       if(!this.canSubmit)return;
       const v=this.modal.video, f=this.f;
-      const bgm=(this.bgms.find(b=>b.id===f.bgm)||{}).name||'未选择';
       const sync=f.targets.map(t=>t.company+' / '+t.drama).join(';');
-      const news=Array.from({length:f.count},()=>({id:Math.random().toString(36).slice(2),status:'run',progress:5,file:'前贴_Made to Be Mine.mp4',approved:false,srcType:f.srcType,link:f.srcType==='file'?f.file.name:f.link,model:f.model,duration:f.duration,bgm,sync}));
+      const news=Array.from({length:f.count},()=>({id:Math.random().toString(36).slice(2),status:'run',progress:5,file:'前贴_Made to Be Mine.mp4',approved:false,srcType:f.srcType,link:f.srcType==='file'?f.file.name:f.link,sync}));
       this.qt={...this.qt,[v.id]:[...news,...(this.qt[v.id]||[])]};
       this.tasks.forEach(t=>{if(t.main)t.qt=true});
       this.modal.open=false; this.stopPlay();
