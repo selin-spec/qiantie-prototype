@@ -203,7 +203,11 @@
         <!-- 外部视频:链接 / 本地上传 二选一 -->
         <div>
           <div class="flex items-center justify-between mb-3">
-            <label class="block text-sm font-medium text-gray-700"><span class="text-red-500 mr-1">*</span>外部视频</label>
+            <label class="block text-sm font-medium text-gray-700"><span class="text-red-500 mr-1">*</span>外部视频
+              <span class="group relative ml-1 inline-flex cursor-help align-middle text-gray-400">
+                <span class="flex h-4 w-4 items-center justify-center rounded-full border border-current text-[10px] font-semibold">?</span>
+                <span class="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 hidden w-56 -translate-x-1/2 break-words whitespace-normal rounded bg-gray-800 px-3 py-2 text-left text-xs font-normal leading-5 text-white shadow-lg group-hover:block">仅分析视频前2min内容</span>
+              </span></label>
             <div class="inline-flex rounded-lg bg-gray-100 p-0.5 text-xs">
               <button type="button" @click="f.srcType='link'" :class="f.srcType==='link' ? 'bg-white text-orange-600 shadow-sm' : 'text-gray-500'" class="px-3 py-1 rounded-md font-medium">视频链接</button>
               <button type="button" @click="f.srcType='file'" :class="f.srcType==='file' ? 'bg-white text-orange-600 shadow-sm' : 'text-gray-500'" class="px-3 py-1 rounded-md font-medium">本地上传</button>
@@ -214,14 +218,16 @@
               :class="linkBad ? 'border-red-400 focus:border-red-500 focus:ring-red-500' : 'border-gray-300 focus:border-blue-500 focus:ring-blue-500'"
               class="h-10 w-full rounded border px-4 text-sm text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-1">
             <p x-show="linkBad" class="text-xs text-red-500 mt-1">请输入以 http:// 或 https:// 开头的有效链接</p>
+            <p x-show="!linkBad" class="text-xs text-gray-400 mt-1">仅支持 广大大、adx、抖音视频链接</p>
           </div>
           <div x-show="f.srcType==='file'">
-            <input type="file" x-ref="fileInput" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" class="hidden" @change="pickFile($event)">
+            <input type="file" x-ref="fileInput" accept="video/mp4,video/quicktime,video/x-msvideo,.mp4,.mov,.avi" class="hidden" @change="pickFile($event)">
             <div x-show="!f.file" @click="$refs.fileInput.click()" @dragover.prevent="drag=true" @dragleave.prevent="drag=false" @drop.prevent="drag=false; dropFile($event)"
               :class="drag ? 'border-orange-400 bg-orange-50' : 'border-gray-300 hover:border-orange-300 hover:bg-gray-50'"
-              class="flex h-24 cursor-pointer flex-col items-center justify-center rounded border border-dashed text-sm text-gray-500 transition-colors">
+              class="flex h-28 cursor-pointer flex-col items-center justify-center rounded border border-dashed text-sm text-gray-500 transition-colors">
               <svg class="w-6 h-6 mb-1 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4"/></svg>
               点击选择或拖拽视频到此处
+              <span class="mt-1 text-xs text-gray-400">支持 MP4、MOV、AVI,建议使用 MP4</span>
             </div>
             <div x-show="f.file" class="flex items-center gap-3 rounded border border-gray-200 px-3 py-2">
               <svg class="w-5 h-5 shrink-0 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
@@ -435,7 +441,7 @@ function app(){
     takeFile(file){
       this.f.fileErr='';
       if(!file)return;
-      if(!/\.(mp4|mov|webm)$/i.test(file.name)){this.f.fileErr='仅支持 mp4、mov、webm 格式的视频';return}
+      if(!/\.(mp4|mov|avi)$/i.test(file.name)){this.f.fileErr='仅支持 MP4、MOV、AVI 格式的视频';return}
       this.f.file={name:file.name,size:this.fmtSize(file.size)};
     },
     pickFile(e){this.takeFile(e.target.files[0])},
