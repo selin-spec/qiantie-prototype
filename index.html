@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视频素材生成器 - 前贴(原型)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+  [x-cloak]{display:none !important}
+  body{font-family:Inter,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  @keyframes eq{0%,100%{height:4px}50%{height:12px}}
+  .eq i{display:inline-block;width:2px;background:currentColor;margin:0 1px;animation:eq .8s infinite}
+  .eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}
+</style>
+</head>
+<body class="bg-gray-50 text-gray-800" x-data="app()" x-init="init()">
+
+<!-- 左侧导航 -->
+<aside class="fixed left-0 top-0 h-full w-64 bg-white border-r border-gray-200 z-20 flex flex-col">
+  <div class="h-16 flex items-center px-6 border-b border-gray-100">
+    <svg class="w-7 h-7 text-indigo-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+    <span class="font-semibold text-lg">AI 平台</span>
+  </div>
+  <nav class="px-4 py-6 space-y-1 text-sm text-gray-700">
+    <div class="px-3 py-3 rounded-lg hover:bg-gray-50">AI 音视频处理</div>
+    <div class="px-3 py-3 rounded-lg hover:bg-gray-50">AI 文案创作</div>
+    <div class="px-3 py-3 rounded-lg hover:bg-gray-50">创作对话</div>
+    <div class="px-3 py-3 rounded-lg hover:bg-gray-50">短剧改编</div>
+    <div class="px-3 py-3 rounded-lg hover:bg-gray-50">AI 生成中心</div>
+  </nav>
+  <div class="mt-auto border-t border-gray-100 px-4 py-4 text-xs text-gray-500">原型演示 · 数据均为示例</div>
+</aside>
+
+<main class="ml-64 min-h-screen">
+  <header class="h-16 bg-white border-b border-gray-200 flex items-center px-8">
+    <span class="text-lg font-semibold">视频素材生成器</span>
+  </header>
+
+  <div class="p-8">
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm">
+
+      <!-- ============ 视图一:任务列表 ============ -->
+      <div x-show="view==='list'" class="p-8">
+        <div class="flex gap-10 border-b border-gray-200 mb-8 text-base">
+          <button class="pb-3 px-4 text-blue-600 border-b-2 border-blue-600 font-medium">原片直出</button>
+          <button class="pb-3 px-4 text-gray-600">原片管理</button>
+          <button class="pb-3 px-4 text-gray-600">解说素材</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-x-8 gap-y-5 mb-6">
+          <label class="flex items-center gap-4"><span class="w-40 shrink-0 font-medium text-gray-800">任务名称</span><input class="flex-1 h-11 rounded border border-gray-300 px-4 text-sm" placeholder="请输入"></label>
+          <label class="flex items-center gap-4"><span class="w-40 shrink-0 font-medium text-gray-800">创作短剧名称/ID</span><input class="flex-1 h-11 rounded border border-gray-300 px-4 text-sm" placeholder="请输入"></label>
+          <label class="flex items-center gap-4"><span class="w-40 shrink-0 font-medium text-gray-800">同步企业</span>
+            <select class="flex-1 h-11 rounded border border-gray-300 px-4 text-sm text-gray-500"><option>请选择</option><option>快玩</option><option>网文分销</option><option>短剧分销</option></select></label>
+          <label class="flex items-center gap-4"><span class="w-40 shrink-0 font-medium text-gray-800">同步投放后台剧ID</span><input class="flex-1 h-11 rounded border border-gray-300 px-4 text-sm" placeholder="请输入"></label>
+          <label class="flex items-center gap-4"><span class="w-40 shrink-0 font-medium text-gray-800">任务类型</span>
+            <select x-model="taskType" class="flex-1 h-11 rounded border border-gray-300 px-4 text-sm text-gray-700">
+              <option value="">全部任务</option><option value="remix">二创任务</option><option value="qt">前贴任务</option>
+            </select></label>
+          <div class="flex items-center justify-end gap-3">
+            <button @click="taskType=''" class="h-11 px-8 rounded border border-gray-300 text-gray-600">重置</button>
+            <button class="h-11 px-8 rounded bg-blue-600 text-white">搜索</button>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-3 mb-4">
+          <button class="h-11 px-5 rounded-lg border border-blue-600 text-blue-600">+ 新建本地上传任务</button>
+          <button class="h-11 px-5 rounded-lg bg-blue-600 text-white">+ 新建任务</button>
+        </div>
+
+        <div class="border border-gray-200 rounded-lg overflow-hidden">
+          <table class="w-full text-left">
+            <thead class="bg-gray-50 text-sm text-gray-700">
+              <tr>
+                <th class="px-5 py-4 font-semibold">任务名称</th>
+                <th class="px-3 py-4 font-semibold">创作短剧/ID</th>
+                <th class="px-3 py-4 font-semibold">创作剧集</th>
+                <th class="px-3 py-4 font-semibold">目标时长(S)</th>
+                <th class="px-3 py-4 font-semibold">生成素材数(个)</th>
+                <th class="px-3 py-4 font-semibold">同步投放后台<br><span class="text-xs font-normal text-gray-500">企业/剧ID</span></th>
+                <th class="px-3 py-4 font-semibold">任务状态</th>
+                <th class="px-3 py-4 font-semibold">创建时间</th>
+                <th class="px-3 py-4 font-semibold">操作</th>
+              </tr>
+            </thead>
+            <tbody class="text-base">
+              <template x-for="t in filteredTasks" :key="t.name">
+                <tr class="border-t border-gray-100">
+                  <td class="px-5 py-6">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span x-text="t.name"></span>
+                      <span x-show="t.remix" class="inline-flex items-center whitespace-nowrap rounded bg-gradient-to-r from-purple-600 to-indigo-600 px-1 py-0.5 text-[10px] font-medium leading-none text-white">二创</span>
+                      <span x-show="t.qt" class="inline-flex items-center whitespace-nowrap rounded bg-gradient-to-r from-orange-500 to-amber-500 px-1 py-0.5 text-[10px] font-medium leading-none text-white">前贴</span>
+                    </div>
+                  </td>
+                  <td class="px-3 py-6" x-text="t.drama"></td>
+                  <td class="px-3 py-6" x-text="t.eps"></td>
+                  <td class="px-3 py-6" x-text="t.dur"></td>
+                  <td class="px-3 py-6" x-text="t.count"></td>
+                  <td class="px-3 py-6" x-text="t.sync"></td>
+                  <td class="px-3 py-6 whitespace-nowrap">
+                    <span :class="t.status==='成功' ? 'text-green-600' : 'text-gray-500'" x-text="t.status"></span>
+                  </td>
+                  <td class="px-3 py-6 text-gray-600" x-text="t.time"></td>
+                  <td class="px-3 py-6">
+                    <template x-if="t.status==='成功'">
+                      <div class="flex gap-4 text-blue-600 text-sm whitespace-nowrap">
+                        <button @click="openDetail(t)">查看</button><button>复制</button>
+                      </div>
+                    </template>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+          <div class="flex items-center justify-between px-5 py-3 border-t border-gray-100 text-sm text-gray-500">
+            <span>共 <span x-text="filteredTasks.length"></span> 条</span>
+            <div class="flex gap-2 items-center"><button class="px-3 py-1 border rounded text-gray-300">上一页</button><button class="px-3 py-1 rounded bg-blue-600 text-white">1</button><button class="px-3 py-1 border rounded text-gray-300">下一页</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 视图二:任务详情(素材列表) ============ -->
+      <div x-show="view==='detail'" x-cloak>
+        <div class="px-6 pt-5 pb-3">
+          <button @click="view='list'" class="text-blue-600 text-base flex items-center">‹ 返回任务列表</button>
+          <h2 class="text-xl font-medium mt-2" x-text="curTask"></h2>
+        </div>
+        <table class="w-full text-left">
+          <thead class="bg-gray-50 border-y border-gray-200 text-xs text-gray-500 uppercase tracking-wider">
+            <tr>
+              <th class="px-6 py-3 font-medium">素材ID</th>
+              <th class="px-6 py-3 font-medium">素材名称</th>
+              <th class="px-6 py-3 font-medium">素材时长(S)</th>
+              <th class="px-6 py-3 font-medium">视窗</th>
+              <th class="px-6 py-3 font-medium">下载链接</th>
+              <th class="px-6 py-3 font-medium">二创 / 前贴</th>
+            </tr>
+          </thead>
+          <tbody class="text-sm">
+            <template x-for="v in videos" :key="v.id">
+              <tr class="border-b border-gray-100">
+                <td class="px-6 py-5" x-text="v.id"></td>
+                <td class="px-6 py-5" x-text="v.name"></td>
+                <td class="px-6 py-5" x-text="v.dur"></td>
+                <td class="px-6 py-5"><button class="px-5 py-1.5 rounded bg-blue-700 text-white text-sm">预览</button></td>
+                <td class="px-6 py-5 text-blue-600">下载</td>
+                <td class="px-6 py-5 whitespace-nowrap">
+                  <div class="flex items-center gap-6">
+                    <!-- 二创 -->
+                    <div class="w-28">
+                      <template x-if="!(remix[v.id]||[]).length">
+                        <button class="px-3 py-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition-all text-xs flex items-center shadow-sm">
+                          <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                          二创
+                        </button>
+                      </template>
+                      <template x-if="(remix[v.id]||[]).length">
+                        <div class="flex items-center gap-1.5">
+                          <span x-show="cnt(remix,v.id,'done')" class="text-xs text-green-600 font-medium"><svg class="inline-block w-4 h-4 align-[-3px] mr-0.5" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#22c55e"/><path d="M5.5 10.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span x-text="cnt(remix,v.id,'done')"></span></span>
+                          <span x-show="cnt(remix,v.id,'run')" class="text-xs text-purple-600 font-medium" x-text="'🔄'+cnt(remix,v.id,'run')"></span>
+                          <button @click="openDrawer('remix',v)" class="ml-1 px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-[10px] hover:bg-gray-200">查看</button>
+                        </div>
+                      </template>
+                    </div>
+                    <!-- 前贴 -->
+                    <div class="w-28">
+                      <template x-if="!(qt[v.id]||[]).length">
+                        <button @click="openModal(v)" class="px-3 py-1.5 bg-gradient-to-r from-orange-500 to-amber-500 text-white rounded-lg hover:from-orange-600 hover:to-amber-600 transition-all text-xs flex items-center shadow-sm">
+                          <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                          前贴
+                        </button>
+                      </template>
+                      <template x-if="(qt[v.id]||[]).length">
+                        <div class="flex items-center gap-1.5">
+                          <span x-show="cnt(qt,v.id,'done')" class="text-xs text-green-600 font-medium"><svg class="inline-block w-4 h-4 align-[-3px] mr-0.5" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#22c55e"/><path d="M5.5 10.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span x-text="cnt(qt,v.id,'done')"></span></span>
+                          <span x-show="cnt(qt,v.id,'run')" class="text-xs text-orange-600 font-medium" x-text="'🔄'+cnt(qt,v.id,'run')"></span>
+                          <button @click="openDrawer('qt',v)" class="ml-1 px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-[10px] hover:bg-gray-200">查看</button>
+                        </div>
+                      </template>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ============ 前贴配置弹窗 ============ -->
+<div x-show="modal.open" x-cloak class="fixed inset-0 z-[9999] overflow-y-auto" @click.self="modal.open=false">
+  <div class="flex items-center justify-center min-h-screen px-4">
+    <div class="fixed inset-0 bg-black opacity-50" @click="modal.open=false"></div>
+    <div class="relative flex max-h-[calc(100vh-2rem)] w-full max-w-2xl flex-col rounded-xl bg-white p-6 shadow-xl">
+      <h3 class="text-lg font-medium text-gray-900 mb-2 flex items-center shrink-0"><span class="text-xl mr-2">🎬</span> 前贴</h3>
+      <p class="text-sm text-gray-500 mb-6 shrink-0">分析外部视频的剧情,用本片段中的人脸复刻出新的前贴,放在视频最前面吸引观众。</p>
+
+      <div class="space-y-5 min-h-0 flex-1 overflow-y-auto pr-1">
+        <!-- 外部视频链接 -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-3"><span class="text-red-500 mr-1">*</span>外部视频链接</label>
+          <input type="text" x-model.trim="f.link" @blur="f.touched=true" placeholder="请输入外部视频链接"
+            :class="linkBad ? 'border-red-400 focus:border-red-500 focus:ring-red-500' : 'border-gray-300 focus:border-blue-500 focus:ring-blue-500'"
+            class="h-10 w-full rounded border px-4 text-sm text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-1">
+          <p x-show="linkBad" class="text-xs text-red-500 mt-1">请输入以 http:// 或 https:// 开头的有效链接</p>
+        </div>
+
+        <!-- 模型 + 时长(同一行) -->
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2"><span class="text-red-500 mr-1">*</span>模型</label>
+            <select x-model="f.model" @change="onModelChange()" class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" :class="f.model ? 'text-gray-700' : 'text-gray-400'">
+              <option value="">请选择模型</option>
+              <template x-for="m in models" :key="m.id"><option :value="m.id" x-text="m.name+'(最长 '+m.max+' 秒)'"></option></template>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2"><span class="text-red-500 mr-1">*</span>时长</label>
+            <select x-model.number="f.duration" :disabled="!f.model" class="h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400" :class="f.duration ? 'text-gray-700' : 'text-gray-400'">
+              <option value="">请选择时长</option>
+              <template x-for="d in durationOptions" :key="d"><option :value="d" x-text="d+' 秒'"></option></template>
+            </select>
+          </div>
+        </div>
+
+        <!-- BGM 下拉(曲库,可试听) -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">BGM</label>
+          <div class="relative" @click.outside="bgmOpen=false">
+            <button type="button" @click="bgmOpen=!bgmOpen" class="flex h-10 w-full items-center justify-between rounded border border-gray-300 bg-white px-3 text-left text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
+              <span class="truncate" :class="f.bgm ? 'text-gray-700' : 'text-gray-400'" x-text="f.bgm ? bgms.find(b=>b.id===f.bgm).name : '请选择曲库中的 BGM(可不选)'"></span>
+              <svg class="ml-2 h-4 w-4 shrink-0 text-gray-400 transition-transform" :class="bgmOpen ? 'rotate-180':''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div x-show="bgmOpen" x-cloak class="absolute left-0 top-full z-30 mt-1 max-h-56 w-full overflow-y-auto rounded border border-gray-200 bg-white py-1 shadow-lg">
+              <div @click="f.bgm=null;bgmOpen=false;stopPlay()" class="px-3 py-2 text-sm text-gray-500 cursor-pointer hover:bg-blue-50">不选择 BGM</div>
+              <template x-for="b in bgms" :key="b.id">
+                <div @click="f.bgm=b.id;bgmOpen=false;stopPlay()" class="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-blue-50" :class="f.bgm===b.id ? 'bg-blue-50 text-blue-600' : ''">
+                  <button type="button" @click.stop="togglePlay(b)" class="h-7 w-7 shrink-0 rounded-full flex items-center justify-center" :class="playing===b.id ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'" :title="playing===b.id ? '暂停' : '试听'">
+                    <svg x-show="playing!==b.id" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6 4l10 6-10 6V4z"/></svg>
+                    <svg x-show="playing===b.id" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6 4h3v12H6zM11 4h3v12h-3z"/></svg>
+                  </button>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 text-sm"><span class="truncate" x-text="b.name"></span><span class="px-1.5 py-0.5 bg-gray-100 text-gray-500 rounded text-[10px]" x-text="b.tag"></span>
+                      <span x-show="playing===b.id" class="eq text-blue-600 inline-flex items-end h-3"><i></i><i></i><i></i></span></div>
+                    <div x-show="playing===b.id" class="mt-1 h-1 w-full bg-gray-200 rounded-full"><div class="h-1 bg-blue-600 rounded-full" :style="'width:'+playPct+'%'"></div></div>
+                  </div>
+                  <span class="text-xs text-gray-400" x-text="b.len"></span>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
+
+        <!-- 生成数量 -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">生成数量</label>
+          <div class="flex gap-2">
+            <template x-for="n in [1,2,3,4,5]" :key="n">
+              <button type="button" @click="f.count=n" :class="f.count===n ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'" class="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors min-w-[3rem]" x-text="n+' 个'"></button>
+            </template>
+          </div>
+          <p class="text-xs text-gray-500 mt-1">同一个剧情复刻多个不同版本</p>
+        </div>
+
+        <!-- 同步投放后台 -->
+        <section class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="whitespace-nowrap text-base font-semibold text-gray-700">同步投放后台</h4>
+            
+          </div>
+          <template x-for="(t,i) in f.targets" :key="t.k">
+            <div class="rounded border border-gray-200 p-4">
+              <div class="mb-3 flex items-center justify-between">
+                <span class="text-base font-medium text-gray-900" x-text="'投放后台 '+(i+1)"></span>
+                <button type="button" @click="f.targets.splice(i,1)" :disabled="f.targets.length===1" class="text-sm font-medium text-red-500 hover:text-red-600 disabled:cursor-not-allowed disabled:text-gray-300">删除</button>
+              </div>
+              <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                  <div class="min-w-0"><label class="mb-1.5 flex items-center gap-1 text-sm font-medium text-gray-700"><span class="text-red-500">*</span><span x-text="'企业'+(i+1)"></span></label>
+                    <select x-model="t.company" class="flex h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" :class="t.company?'':'text-gray-400'">
+                      <option value="">请选择企业</option><option>快玩</option></select></div>
+                  <div class="min-w-0"><label class="mb-1.5 flex items-center gap-1 text-sm font-medium text-gray-700"><span class="text-red-500">*</span><span>短剧 ID</span></label>
+                    <input type="text" x-model="t.drama" placeholder="请输入短剧ID" class="h-10 min-w-0 w-full rounded border border-gray-300 px-4 text-base text-gray-700 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"></div>
+                </div>
+                <div class="grid grid-cols-3 gap-4">
+                  <div class="min-w-0"><label class="mb-1.5 flex items-center gap-1 text-sm font-medium text-gray-700"><span x-show="t.tpl" class="text-red-500">*</span>贴片</label>
+                    <select x-model="t.tpl" :disabled="!t.company" class="flex h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-500 focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400">
+                      <option value="">请选择贴片</option><option>通用贴片A</option><option>通用贴片B</option></select></div>
+                  <div class="min-w-0"><label class="mb-1.5 flex items-center gap-1 text-sm font-medium text-gray-700"><span x-show="t.tpl" class="text-red-500">*</span>指派组</label>
+                    <select x-model="t.group" :disabled="!t.company" class="flex h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-500 focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400">
+                      <option value="">请选择指派组</option><option>投放一组</option><option>投放二组</option></select></div>
+                  <div class="min-w-0"><label class="mb-1.5 flex items-center gap-1 text-sm font-medium text-gray-700"><span x-show="t.tpl" class="text-red-500">*</span>标签</label>
+                    <select x-model="t.tag" :disabled="!t.company" class="flex h-10 w-full rounded border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-500 focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400">
+                      <option value="">请选择标签</option><option>前贴测试</option><option>复刻</option></select></div>
+                </div>
+              </div>
+            </div>
+          </template>
+          <p class="text-sm text-gray-400">若同步至投放后台为待定短剧,剧ID请输入“-1”。</p>
+        </section>
+
+        <div class="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-600">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          AI 将分析链接视频的剧情,并使用本片段中的人脸复刻前贴;前贴时长以所选时长为准。
+        </div>
+      </div>
+
+      <div class="mt-6 flex justify-end gap-3 shrink-0">
+        <button type="button" @click="modal.open=false" class="px-4 py-2 text-sm text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200">取消</button>
+        <button type="button" @click="submit()" :disabled="!canSubmit" class="px-4 py-2 text-sm text-white bg-gradient-to-r from-orange-500 to-amber-500 rounded-lg hover:from-orange-600 hover:to-amber-600 disabled:opacity-50 disabled:cursor-not-allowed">开始前贴</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 详情抽屉 ============ -->
+<div x-show="drawer.open" x-cloak class="fixed inset-0 z-[9998]">
+  <div class="fixed inset-0 bg-black/30" @click="drawer.open=false"></div>
+  <div class="fixed right-0 top-0 h-full w-96 bg-white shadow-2xl overflow-y-auto">
+    <div class="sticky top-0 bg-white border-b px-5 py-4 z-10 flex items-center justify-between">
+      <h3 class="text-base font-semibold text-gray-900"><span x-text="drawer.type==='qt' ? '前贴详情' : '二创详情'"></span>
+        <span class="text-sm font-normal text-gray-500 ml-1" x-text="'('+items.length+'/20)'"></span></h3>
+      <button @click="drawer.open=false" class="text-gray-400 hover:text-gray-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <div class="px-5 py-4 space-y-4">
+      <!-- 生成中 -->
+      <div x-show="items.filter(r=>r.status!=='done').length">
+        <h4 class="text-xs font-semibold uppercase tracking-wider mb-2 flex items-center" :class="drawer.type==='qt'?'text-orange-600':'text-purple-600'">
+          <svg class="animate-spin h-3 w-3 mr-1.5" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/></svg>
+          生成中<span class="ml-1" x-text="'('+items.filter(r=>r.status!=='done').length+'个)'"></span></h4>
+        <div class="space-y-2">
+          <template x-for="r in items.filter(r=>r.status!=='done')" :key="r.id">
+            <div class="rounded-lg p-3" :class="drawer.type==='qt'?'bg-orange-50':'bg-purple-50'">
+              <div class="flex items-center justify-between mb-1.5">
+                <div class="min-w-0">
+                  <div class="text-xs font-medium" :class="drawer.type==='qt'?'text-orange-700':'text-purple-700'" x-text="r.file"></div>
+                  <div class="text-[10px]" :class="drawer.type==='qt'?'text-orange-500':'text-purple-500'" x-text="drawer.type==='qt' ? '分析外部视频并复刻' : '提取高光片段'"></div>
+                </div>
+                <span class="text-[10px]" :class="drawer.type==='qt'?'text-orange-500':'text-purple-500'" x-text="Math.round(r.progress)+'%'"></span>
+              </div>
+              <div class="w-full rounded-full h-1.5" :class="drawer.type==='qt'?'bg-orange-200':'bg-purple-200'"><div class="h-1.5 rounded-full transition-all" :class="drawer.type==='qt'?'bg-orange-500':'bg-purple-600'" :style="'width:'+r.progress+'%'"></div></div>
+              <div x-show="drawer.type==='qt' &amp;&amp; r.link" class="mt-2 text-[10px] text-gray-500 truncate" x-text="'来源链接:'+r.link"></div>
+            </div>
+          </template>
+        </div>
+      </div>
+      <!-- 已完成 -->
+      <div x-show="items.filter(r=>r.status==='done').length">
+        <h4 class="text-xs font-semibold text-green-600 uppercase tracking-wider mb-2">已完成<span x-text="' ('+items.filter(r=>r.status==='done').length+'个)'"></span></h4>
+        <div class="space-y-2">
+          <template x-for="(r,idx) in items.filter(r=>r.status==='done')" :key="r.id">
+            <div class="border rounded-lg p-3 hover:shadow-sm transition-shadow">
+              <div class="flex items-center gap-1.5 min-w-0 mb-2">
+                <span class="text-xs font-medium text-gray-700" x-text="'#'+(idx+1)"></span>
+                <span class="text-xs text-gray-600 truncate max-w-[170px]" x-text="r.file"></span>
+                <span x-show="drawer.type==='qt'" class="px-1.5 py-0.5 bg-orange-100 text-orange-700 rounded text-[10px] font-medium">前贴</span>
+                <span x-show="drawer.type!=='qt'" class="px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded text-[10px] font-medium">高光</span>
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#22c55e"/><path d="M5.5 10.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="flex items-center gap-1.5 mb-2">
+                <button class="px-2 py-1 bg-green-600 text-white rounded text-[10px] flex items-center"><svg class="w-3 h-3 mr-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6 4l10 6-10 6V4z"/></svg>预览</button>
+                <button class="px-2 py-1 bg-gray-100 text-gray-600 rounded text-[10px]">⬇ 下载</button>
+              </div>
+              <!-- 来源链接(前贴独有) -->
+              <div x-show="drawer.type==='qt'" class="flex items-center gap-1.5 text-[11px] border-t pt-2">
+                <span class="text-gray-500 shrink-0">来源链接</span>
+                <a :href="r.link" target="_blank" rel="noopener noreferrer" class="text-blue-600 truncate hover:underline" x-text="r.link"></a>
+                <button @click="copy(r.link)" class="shrink-0 px-1.5 py-0.5 bg-gray-100 text-gray-600 rounded text-[10px] hover:bg-gray-200">复制</button>
+              </div>
+              <div x-show="drawer.type==='qt'" class="mt-1.5 text-[11px] text-gray-500" x-text="r.model+' · '+r.duration+'秒 · BGM:'+r.bgm"></div>
+              <div class="mt-1.5 text-xs text-gray-700 border-t pt-2" x-text="r.sync"></div>
+            </div>
+          </template>
+        </div>
+      </div>
+      <div x-show="!items.length" class="text-center py-10 text-gray-400 text-sm" x-text="drawer.type==='qt' ? '暂无前贴记录' : '暂无二创记录'"></div>
+
+      <button x-show="drawer.type==='qt'" @click="openModal(drawer.video)" :disabled="items.length>=20" class="w-full py-2 bg-gradient-to-r from-orange-500 to-amber-500 text-white rounded-lg text-sm font-medium flex items-center justify-center disabled:opacity-50">+ 再做一个前贴</button>
+      <p x-show="items.length>=20" class="text-center text-xs text-gray-400 py-2">已达 20 个上限</p>
+    </div>
+  </div>
+</div>
+
+<!-- 提示 -->
+<div x-show="toast" x-cloak x-transition class="fixed top-6 left-1/2 -translate-x-1/2 z-[10000] px-4 py-2 rounded-lg bg-gray-800 text-white text-sm shadow-lg" x-text="toast"></div>
+
+<script>
+function app(){
+  const mk=(n,st,extra={})=>Array.from({length:n},(_,i)=>({id:Math.random().toString(36).slice(2),status:st,progress:st==='done'?100:40,file:'',approved:false,...extra}));
+  return {
+    view:'list', curTask:'', taskType:'', toast:'',
+    tasks:[
+      {name:'1',drama:'My Fortune Road/1',eps:'1~37集',dur:15,count:'0/3',sync:'快玩 / -1 自动贴片',status:'已取消',time:'2026-10-29 10:23',remix:false,qt:false},
+      {name:'task_12137',drama:'Made to Be Mine/28321',eps:'1~28集',dur:600,count:'20/20',sync:'快玩 / -1',status:'成功',time:'2026-10-14 09:57',remix:true,qt:true,main:true},
+      {name:'task_8872',drama:'Mystic Master Detective 1/-',eps:'1~14集',dur:15,count:'3/3',sync:'快玩 / -1 自动贴片',status:'成功',time:'2026-09-16 21:28',remix:false,qt:false},
+      {name:'task_2528',drama:'My Hidden Billionaire：Longing for You/24364',eps:'1~5集',dur:6,count:'1/1',sync:'短剧分销 / -1',status:'成功',time:'2026-06-08 11:17',remix:true,qt:false},
+    ],
+    videos:[
+      {id:199444,name:'原片_Made to Be Mine-片段1.mp4',dur:600},
+      {id:199445,name:'原片_Made to Be Mine-片段2.mp4',dur:605},
+      {id:199446,name:'原片_Made to Be Mine-片段3.mp4',dur:600},
+      {id:199447,name:'原片_Made to Be Mine-片段4.mp4',dur:600},
+      {id:199448,name:'原片_Made to Be Mine-片段5.mp4',dur:600},
+      {id:199449,name:'原片_Made to Be Mine-片段6.mp4',dur:600},
+    ],
+    remix:{}, qt:{},
+    models:[{id:'seedance 2.0',name:'seedance 2.0',max:15},{id:'seedance 2.5',name:'seedance 2.5',max:30}],
+    bgmOpen:false,
+    bgms:[
+      {id:1,name:'Midnight Suspense',tag:'悬疑',len:'0:32'},
+      {id:2,name:'Heartbeat Rush',tag:'紧张',len:'0:28'},
+      {id:3,name:'Cold Revenge',tag:'复仇',len:'0:35'},
+      {id:4,name:'Soft Tears',tag:'情感',len:'0:30'},
+      {id:5,name:'Luxury Drive',tag:'都市',len:'0:26'},
+      {id:6,name:'Dark Secret',tag:'反转',len:'0:33'},
+    ],
+    modal:{open:false,video:null},
+    f:{}, playing:null, playPct:0, _pt:null,
+    drawer:{open:false,type:'qt',video:null},
+
+    get curModel(){return this.models.find(m=>m.id===this.f.model)||this.models[0]},
+    get durationOptions(){const m=this.f.model?this.curModel.max:0;return Array.from({length:m},(_,i)=>i+1)},
+    get filteredTasks(){return this.tasks.filter(t=>!this.taskType||(this.taskType==='remix'?t.remix:t.qt))},
+    get items(){return this.drawer.video ? ((this.drawer.type==='qt'?this.qt:this.remix)[this.drawer.video.id]||[]) : []},
+    get linkOk(){return /^https?:\/\/[^\s\/$.?#][^\s]*\.[^\s]+$/i.test(this.f.link||'')},
+    get linkBad(){return this.f.touched && !this.linkOk},
+    get canSubmit(){
+      return this.linkOk && this.f.model && this.f.duration && this.f.targets.every(t=>t.company && t.drama && (!t.tpl || (t.group && t.tag)));
+    },
+    cnt(map,id,kind){const a=map[id]||[];return kind==='done'?a.filter(r=>r.status==='done').length:a.filter(r=>r.status!=='done').length},
+
+    init(){
+      this.resetForm();
+      const v=this.videos;
+      const rx=(n,st)=>mk(n,st,{file:'高光_Made to Be Mine.mp4',sync:'快玩 / -1'});
+      this.remix={[v[0].id]:rx(1,'run'),[v[2].id]:[...rx(4,'done'),...rx(1,'run')]};
+      const links=['https://www.tiktok.com/@drama.clips/video/7312845500112','https://www.youtube.com/watch?v=Zk3a9QpXw1c','https://v.douyin.com/iR8kLm2/'];
+      const q=(n,st)=>mk(n,st,{file:'前贴_Made to Be Mine.mp4',sync:'快玩 / -1',model:'seedance 2.5',duration:15,bgm:'Midnight Suspense',link:links[0]});
+      const a=q(3,'done'); a.forEach((x,i)=>x.link=links[i%3]);
+      this.qt={[v[1].id]:[...q(1,'run'),...a],[v[2].id]:[...q(1,'done')]};
+    },
+    openDetail(t){this.curTask=t.name;this.view='detail'},
+    resetForm(){
+      this.f={link:'',touched:false,model:'',duration:'',bgmOpen:false,bgm:null,count:1,targets:[{k:Math.random(),company:'',drama:'',tpl:'',group:'',tag:''}]};
+      this.stopPlay();
+    },
+    openModal(v){this.resetForm();this.modal.video=v;this.modal.open=true;this.drawer.open=false},
+    onModelChange(){if(!this.f.model||this.f.duration>this.curModel.max)this.f.duration=''},
+    addTarget(){if(this.f.targets.length<2)this.f.targets.push({k:Math.random(),company:'',drama:'',tpl:'',group:'',tag:''})},
+    togglePlay(b){
+      if(this.playing===b.id){this.stopPlay();return}
+      this.stopPlay();this.playing=b.id;this.playPct=0;
+      this._pt=setInterval(()=>{this.playPct+=2.5;if(this.playPct>=100)this.stopPlay()},200);
+    },
+    stopPlay(){clearInterval(this._pt);this.playing=null;this.playPct=0},
+    submit(){
+      if(!this.canSubmit)return;
+      const v=this.modal.video, f=this.f;
+      const bgm=(this.bgms.find(b=>b.id===f.bgm)||{}).name||'未选择';
+      const sync=f.targets.map(t=>t.company+' / '+t.drama).join(';');
+      const news=Array.from({length:f.count},()=>({id:Math.random().toString(36).slice(2),status:'run',progress:5,file:'前贴_Made to Be Mine.mp4',approved:false,link:f.link,model:f.model,duration:f.duration,bgm,sync}));
+      this.qt={...this.qt,[v.id]:[...news,...(this.qt[v.id]||[])]};
+      this.tasks.forEach(t=>{if(t.main)t.qt=true});
+      this.modal.open=false; this.stopPlay();
+      this.say('已创建 '+f.count+' 个前贴任务');
+      news.forEach(n=>{
+        const timer=setInterval(()=>{
+          n.progress=Math.min(100,n.progress+Math.random()*12);
+          if(n.progress>=100){n.status='done';clearInterval(timer)}
+          this.qt={...this.qt};
+        },700);
+      });
+    },
+    openDrawer(type,v){this.drawer={open:true,type,video:v}},
+    copy(t){try{navigator.clipboard.writeText(t)}catch(e){};this.say('已复制来源链接')},
+    say(m){this.toast=m;setTimeout(()=>this.toast='',2200)},
+  }
+}
+</script>
+</body>
+</html>
