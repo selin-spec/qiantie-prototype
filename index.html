@@ -204,8 +204,24 @@
         <div class="flex gap-4 items-stretch">
           <div class="shrink-0">
             <label class="block text-sm font-medium text-gray-700 mb-2">原片预览</label>
-            <div class="rounded-lg bg-black flex justify-center">
-              <video x-ref="player" src="sample.mp4" controls playsinline preload="metadata" class="h-[236px] rounded-lg"></video>
+            <div class="relative flex justify-center rounded-lg bg-black">
+              <video x-ref="player" src="sample.mp4" playsinline preload="metadata" @click="togglePl()"
+                @loadedmetadata="pl.dur=$event.target.duration" @timeupdate="pl.cur=$event.target.currentTime"
+                @play="pl.playing=true" @pause="pl.playing=false" @ended="pl.playing=false" class="h-[260px] cursor-pointer rounded-lg"></video>
+              <div class="absolute inset-x-0 bottom-0 rounded-b-lg bg-gradient-to-t from-black/75 to-transparent px-2 pb-1.5 pt-6 text-white">
+                <input type="range" min="0" :max="pl.dur||0" step="0.01" :value="pl.cur" @input="$refs.player.currentTime=$event.target.value" class="block h-1 w-full cursor-pointer accent-white">
+                <div class="mt-1 flex items-center gap-1.5">
+                  <button type="button" @click="togglePl()" class="shrink-0 hover:opacity-80"><svg x-show="!pl.playing" class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6 4l10 6-10 6V4z"/></svg><svg x-show="pl.playing" class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6 4h3v12H6zM11 4h3v12h-3z"/></svg></button>
+                  <span class="min-w-0 flex-1 truncate text-[10px] tabular-nums" x-text="fmt(pl.cur)+' / '+fmt(pl.dur)"></span>
+                  <button type="button" @click="pl.muted=!pl.muted; $refs.player.muted=pl.muted" class="shrink-0 hover:opacity-80"><svg x-show="!pl.muted" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg><svg x-show="pl.muted" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5zM16 9l5 6m0-6l-5 6"/></svg></button>
+                  <button type="button" @click="pl.menu=!pl.menu" class="shrink-0 hover:opacity-80" title="截图"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8h3l1.5-2h7L17 8h3v11H4V8z"/><circle cx="12" cy="13" r="3.2"/></svg></button>
+                </div>
+                <div x-show="pl.menu" x-cloak @click.outside="pl.menu=false" class="absolute bottom-10 right-1 z-10 w-24 overflow-hidden rounded-xl bg-[#171414] py-1 text-xs text-white shadow-lg">
+                  <button type="button" @click="capture('first')" class="block w-full px-3 py-2 text-left hover:bg-white/10">截取首帧</button>
+                  <button type="button" @click="capture('last')" class="block w-full px-3 py-2 text-left hover:bg-white/10">截取尾帧</button>
+                  <button type="button" @click="capture('cur')" class="block w-full px-3 py-2 text-left hover:bg-white/10">截取当前帧</button>
+                </div>
+              </div>
             </div>
           </div>
           <div class="min-w-0 flex-1">
@@ -222,9 +238,8 @@
                   <div class="min-w-0 flex-1 flex flex-col justify-between">
                     <input type="text" x-model="r.name" maxlength="10" @blur="if(!r.name.trim()) r.name='角色'+(ri+1)" class="h-8 w-full rounded border border-gray-300 px-2 text-sm text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
                     <div class="flex items-center gap-1.5">
-                      <button type="button" @click="shot(ri)" class="h-7 flex-1 rounded bg-orange-500 text-xs font-medium text-white hover:bg-orange-600">截图</button>
                       <button type="button" @click="pickIdx=ri; $refs.roleFile.click()" class="h-7 flex-1 rounded border border-gray-300 text-xs text-gray-700 hover:bg-gray-50">上传</button>
-                      <button type="button" @click="r.img=null;r.time=null" :disabled="!r.img &amp;&amp; r.time===null" class="h-7 px-2 rounded border border-gray-300 text-xs text-red-500 hover:bg-gray-50 disabled:cursor-not-allowed disabled:text-gray-300">删除</button>
+                      <button type="button" @click="r.img=null;r.time=null" :disabled="!r.img &amp;&amp; r.time===null" class="h-7 flex-1 rounded border border-gray-300 text-xs text-red-500 hover:bg-gray-50 disabled:cursor-not-allowed disabled:text-gray-300">删除</button>
                     </div>
                   </div>
                 </div>
@@ -406,7 +421,7 @@ function app(){
     ],
     remix:{}, qt:{},
     models:[{id:'seedance 2.0',name:'seedance 2.0',max:15},{id:'seedance 2.5',name:'seedance 2.5',max:30}],
-    bgmOpen:false, drag:false, pickIdx:0, roleErr:'',
+    bgmOpen:false, drag:false, pickIdx:0, roleErr:'', pl:{playing:false,cur:0,dur:0,muted:false,menu:false},
     bgms:[
       {id:1,name:'Midnight Suspense',tag:'悬疑',len:'0:32'},
       {id:2,name:'Heartbeat Rush',tag:'紧张',len:'0:28'},
@@ -444,7 +459,7 @@ function app(){
       this.f={file:null,fileErr:'',roles:[{name:'角色1',img:null,time:null},{name:'角色2',img:null,time:null}],model:'',duration:'',bgmOpen:false,bgm:null,count:1,targets:[{k:Math.random(),company:'',drama:'',tpl:'',group:'',tag:''}]};
       this.stopPlay();
     },
-    openModal(v){this.resetForm();this.modal.video=v;this.modal.open=true;this.drawer.open=false},
+    openModal(v){this.resetForm();this.pl.menu=false;this.$nextTick(()=>{const p=this.$refs.player; if(p){p.pause();p.currentTime=0;}});this.modal.video=v;this.modal.open=true;this.drawer.open=false},
     onModelChange(){if(!this.f.model||this.f.duration>this.curModel.max)this.f.duration=''},
     addTarget(){if(this.f.targets.length<2)this.f.targets.push({k:Math.random(),company:'',drama:'',tpl:'',group:'',tag:''})},
     fmtSize(n){return n>=1048576 ? (n/1048576).toFixed(1)+' MB' : Math.max(1,Math.round(n/1024))+' KB'},
@@ -454,15 +469,27 @@ function app(){
       if(!/\.(mp4|mov|avi)$/i.test(file.name)){this.f.fileErr='仅支持 MP4、MOV、AVI 格式的视频';return}
       this.f.file={name:file.name,size:this.fmtSize(file.size)};
     },
-    shot(i){
-      const v=this.$refs.player; if(!v||!v.videoWidth)return;
-      const t=Math.round(v.currentTime*100)/100, r=this.f.roles[i];
+    fmt(t){t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')},
+    togglePl(){const v=this.$refs.player; if(!v)return; v.paused?v.play():v.pause()},
+    async capture(kind){
+      const v=this.$refs.player; this.pl.menu=false;
+      if(!v||!v.videoWidth)return;
+      const i=this.f.roles.findIndex(r=>!r.img&&r.time===null);
+      if(i<0){this.say('两个角色都已有图片,请先删除再截图');return}
+      const keep=v.currentTime, was=!v.paused;
+      let t=v.currentTime;
+      if(kind!=='cur'){
+        v.pause(); t=kind==='first'?0:Math.max(0,v.duration-0.1);
+        if(Math.abs(v.currentTime-t)>0.02) await new Promise(res=>{v.addEventListener('seeked',res,{once:true}); v.currentTime=t});
+      }
+      const r=this.f.roles[i];
       try{
         const c=document.createElement('canvas'); c.width=v.videoWidth; c.height=v.videoHeight;
         c.getContext('2d').drawImage(v,0,0,c.width,c.height);
         r.img=c.toDataURL('image/jpeg',0.9); r.time=t;
-      }catch(e){ r.img=null; r.time=t; }
-      this.say(r.name+' 已截图('+t.toFixed(1)+' 秒)');
+      }catch(e){ r.img=null; r.time=Math.round(t*100)/100; }
+      if(kind!=='cur'){ v.currentTime=keep; if(was) v.play(); }
+      this.say('已截取'+({first:'首帧',last:'尾帧',cur:'当前帧'})[kind]+',放入「'+r.name+'」');
     },
     pickRoleImg(e){
       const file=e.target.files[0]; e.target.value=''; this.roleErr='';
