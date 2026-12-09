@@ -200,31 +200,38 @@
       <p class="text-sm text-gray-500 mb-6 shrink-0">分析外部视频的剧情,用本片段中的人脸复刻出新的前贴,放在视频最前面吸引观众。</p>
 
       <div class="space-y-5 min-h-0 flex-1 overflow-y-auto pr-1">
-        <!-- 原片预览 + 截图 -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">原片预览</label>
-          <div class="rounded-lg bg-black flex justify-center">
-            <video x-ref="player" src="sample.mp4" controls playsinline preload="metadata" class="max-h-[300px] rounded-lg"></video>
-          </div>
-          <p class="text-xs text-gray-400 mt-1">播放到想要的画面,点下方角色的「截图」按钮</p>
-        </div>
-
-        <!-- 角色(非必填,截图后自动放入) -->
-        <div class="grid grid-cols-2 gap-4">
-          <template x-for="(r,ri) in f.roles" :key="ri">
-            <div class="rounded border border-gray-200 p-3">
-              <input type="text" x-model="r.name" maxlength="10" @blur="if(!r.name.trim()) r.name='角色'+(ri+1)" class="h-9 w-full rounded border border-gray-300 px-3 text-sm text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
-              <div class="mt-2 flex h-40 items-center justify-center overflow-hidden rounded bg-gray-100 text-xs text-gray-400">
-                <img x-show="r.img" :src="r.img" class="h-full w-full object-contain">
-                <video x-show="!r.img &amp;&amp; r.time!==null" :src="r.time!==null ? 'sample.mp4#t='+r.time : ''" muted preload="auto" class="h-full w-full object-contain"></video>
-                <span x-show="!r.img &amp;&amp; r.time===null">暂无截图</span>
-              </div>
-              <div class="mt-2 flex items-center gap-2">
-                <button type="button" @click="shot(ri)" class="flex-1 h-8 rounded bg-orange-500 text-xs font-medium text-white hover:bg-orange-600">截图</button>
-                <button type="button" @click="r.img=null;r.time=null" :disabled="!r.img &amp;&amp; r.time===null" class="h-8 px-3 rounded border border-gray-300 text-xs text-red-500 hover:bg-gray-50 disabled:cursor-not-allowed disabled:text-gray-300">删除</button>
-              </div>
+        <!-- 原片预览 + 角色(左右并排,紧凑) -->
+        <div class="flex gap-4 items-stretch">
+          <div class="shrink-0">
+            <label class="block text-sm font-medium text-gray-700 mb-2">原片预览</label>
+            <div class="rounded-lg bg-black flex justify-center">
+              <video x-ref="player" src="sample.mp4" controls playsinline preload="metadata" class="h-[236px] rounded-lg"></video>
             </div>
-          </template>
+          </div>
+          <div class="min-w-0 flex-1">
+            <input type="file" x-ref="roleFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" class="hidden" @change="pickRoleImg($event)">
+            <label class="block text-sm font-medium text-gray-700 mb-2">角色</label>
+            <div class="space-y-2">
+              <template x-for="(r,ri) in f.roles" :key="ri">
+                <div class="flex gap-3 rounded border border-gray-200 p-2">
+                  <div class="relative h-24 w-[54px] shrink-0 overflow-hidden rounded bg-gray-100 text-[10px] text-gray-400 flex items-center justify-center">
+                    <img x-show="r.img" :src="r.img" class="h-full w-full object-cover">
+                    <video x-show="!r.img &amp;&amp; r.time!==null" :src="r.time!==null ? 'sample.mp4#t='+r.time : ''" muted preload="auto" class="h-full w-full object-cover"></video>
+                    <span x-show="!r.img &amp;&amp; r.time===null">暂无</span>
+                  </div>
+                  <div class="min-w-0 flex-1 flex flex-col justify-between">
+                    <input type="text" x-model="r.name" maxlength="10" @blur="if(!r.name.trim()) r.name='角色'+(ri+1)" class="h-8 w-full rounded border border-gray-300 px-2 text-sm text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" @click="shot(ri)" class="h-7 flex-1 rounded bg-orange-500 text-xs font-medium text-white hover:bg-orange-600">截图</button>
+                      <button type="button" @click="pickIdx=ri; $refs.roleFile.click()" class="h-7 flex-1 rounded border border-gray-300 text-xs text-gray-700 hover:bg-gray-50">上传</button>
+                      <button type="button" @click="r.img=null;r.time=null" :disabled="!r.img &amp;&amp; r.time===null" class="h-7 px-2 rounded border border-gray-300 text-xs text-red-500 hover:bg-gray-50 disabled:cursor-not-allowed disabled:text-gray-300">删除</button>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </div>
+            <p x-show="roleErr" class="text-xs text-red-500 mt-1" x-text="roleErr"></p>
+          </div>
         </div>
 
         <!-- 外部视频(仅本地上传) -->
@@ -399,7 +406,7 @@ function app(){
     ],
     remix:{}, qt:{},
     models:[{id:'seedance 2.0',name:'seedance 2.0',max:15},{id:'seedance 2.5',name:'seedance 2.5',max:30}],
-    bgmOpen:false, drag:false,
+    bgmOpen:false, drag:false, pickIdx:0, roleErr:'',
     bgms:[
       {id:1,name:'Midnight Suspense',tag:'悬疑',len:'0:32'},
       {id:2,name:'Heartbeat Rush',tag:'紧张',len:'0:28'},
@@ -433,6 +440,7 @@ function app(){
     },
     openDetail(t){this.curTask=t.name;this.view='detail'},
     resetForm(){
+      this.roleErr='';
       this.f={file:null,fileErr:'',roles:[{name:'角色1',img:null,time:null},{name:'角色2',img:null,time:null}],model:'',duration:'',bgmOpen:false,bgm:null,count:1,targets:[{k:Math.random(),company:'',drama:'',tpl:'',group:'',tag:''}]};
       this.stopPlay();
     },
@@ -455,6 +463,14 @@ function app(){
         r.img=c.toDataURL('image/jpeg',0.9); r.time=t;
       }catch(e){ r.img=null; r.time=t; }
       this.say(r.name+' 已截图('+t.toFixed(1)+' 秒)');
+    },
+    pickRoleImg(e){
+      const file=e.target.files[0]; e.target.value=''; this.roleErr='';
+      if(!file)return;
+      if(!/\.(png|jpe?g|webp)$/i.test(file.name)){this.roleErr='仅支持 PNG、JPG、WEBP 图片';return}
+      const rd=new FileReader(), r=this.f.roles[this.pickIdx];
+      rd.onload=()=>{r.img=rd.result; r.time=null};
+      rd.readAsDataURL(file);
     },
     pickFile(e){this.takeFile(e.target.files[0])},
     dropFile(e){this.takeFile(e.dataTransfer.files[0])},
