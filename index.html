@@ -232,7 +232,11 @@
           </div>
           <div class="min-w-0 flex-1">
             <input type="file" x-ref="roleFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" class="hidden" @change="pickRoleImg($event)">
-            <label class="block text-sm font-medium text-gray-700 mb-2">角色</label>
+            <label class="block text-sm font-medium text-gray-700 mb-2">角色
+              <span class="group relative ml-1 inline-flex cursor-help align-middle text-gray-400">
+                <span class="flex h-4 w-4 items-center justify-center rounded-full border border-current text-[10px] font-semibold">?</span>
+                <span class="pointer-events-none absolute top-full left-0 z-30 mt-2 hidden w-60 break-words whitespace-normal rounded bg-gray-800 px-3 py-2 text-left text-xs font-normal leading-5 text-white shadow-lg group-hover:block">若没有选取角色图将根据视频风格随机生成角色样式</span>
+              </span></label>
             <div class="space-y-3">
               <template x-for="(r,ri) in f.roles" :key="ri">
                 <div class="flex gap-3 rounded-lg border border-gray-200 p-3 transition-colors" :class="r.flash ? 'border-orange-400 bg-orange-50' : ''">
